@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Attendance')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: topbar}"></header>
+
+<div class="shell">
+    <aside th:replace="~{fragments/layout :: sidebar(${active})}"></aside>
+
+    <main class="content" id="main">
+        <div class="page">
+            <div class="page-head">
+                <div>
+                    <p class="page-head__crumb"><a th:href="@{/attendance}">Attendance</a> / <span th:text="${view.subject} + ' · ' + ${view.sectionName}">Mathematics 10 · Grade 10 - Rizal</span></p>
+                    <div class="live-title">
+                        <h1 class="page-head__title" th:text="${view.open} ? 'Taking attendance' : 'Attendance record'">Taking attendance</h1>
+                        <span class="status status--present" th:if="${view.open}">Live · refreshes every 5 seconds</span>
+                        <span class="status status--excused" th:unless="${view.open}">Closed</span>
+                    </div>
+                    <p class="page-head__sub" th:text="${view.date} + ' · Started ' + ${view.opened} + ' · Counts as late after ' + ${view.lateAfterMinutes} + ' minutes'">Started 8:02 AM</p>
+                </div>
+                <div class="page-head__actions">
+                    <a class="btn btn--ghost" th:href="@{/classes/{id}(id=${view.classId})}">Back to class</a>
+                    <form method="post" th:if="${view.open}" th:action="@{/attendance/sessions/{id}/close(id=${view.id})}"
+                          onsubmit="return confirm('Close attendance? Students who have not scanned stay absent.')">
+                        <button type="submit" class="btn btn--stop phone-hide">Close session</button>
+                    </form>
+                </div>
+            </div>
+
+            <p class="notice" th:if="${message}" role="status" th:text="${message}">Saved.</p>
+            <p class="notice notice--error" th:if="${error}" role="alert" th:text="${error}">Error.</p>
+            <p class="notice" th:if="${param.closed}" role="status">Attendance is closed.</p>
+
+            <form method="post" class="endbar phone-only" th:if="${view.open}" th:action="@{/attendance/sessions/{id}/close(id=${view.id})}"
+                  onsubmit="return confirm('Close attendance? Students who have not scanned stay absent.')">
+                <button type="submit" class="btn btn--stop btn--lg">End attendance</button>
+            </form>
+
+            <div class="live">
+                <div class="live__side">
+                    <section class="card live__qr" id="qr-box" th:if="${view.open}" aria-labelledby="qr-h"
+                             th:attr="data-src=@{/attendance/sessions/{id}/qr.svg(id=${view.id})}">
+                        <h2 id="qr-h">Scan to check in</h2>
+                        <div class="live__qrbox">
+                            <img class="qr qr--live" id="qr-img" th:src="@{/attendance/sessions/{id}/qr.svg(id=${view.id})}"
+                                 alt="Attendance QR code. It changes every few seconds." width="296" height="296">
+                        </div>
+                        <div class="live__timer">
+                            <div class="live__timerrow"><strong id="qr-left">New code in 20 s</strong><span>changes every 20 s</span></div>
+                            <div class="live__bar" aria-hidden="true"><div id="qr-bar"></div></div>
+                        </div>
+                        <p class="live__hint">Show this on the projector. A photo of it stops working after about 40 seconds.</p>
+                    </section>
+                    <section class="card live__qr" th:unless="${view.open}">
+                        <h2>Attendance is closed</h2>
+                        <p class="live__hint">Students can no longer scan. You can still correct records in the class list.</p>
+                    </section>
+
+                    <section class="card live__now" id="totals" aria-labelledby="tot-h" th:fragment="totals">
+                        <div th:fragment="totals-inner" th:with="t=${view.totals}, n=${t.total()}">
+                            <div class="live__nowhead">
+                                <h2 id="tot-h">Right now</h2>
+                                <p th:text="${t.present + t.late} + ' of ' + ${n} + ' checked in'">26 of 32 checked in</p>
+                            </div>
+                            <div class="live__stack" aria-hidden="true">
+                                <div class="s-present" th:style="'width:' + (${n} > 0 ? ${t.present * 100.0 / n} : 0) + '%'"></div>
+                                <div class="s-late" th:style="'width:' + (${n} > 0 ? ${t.late * 100.0 / n} : 0) + '%'"></div>
+                                <div class="s-excused" th:style="'width:' + (${n} > 0 ? ${t.excused * 100.0 / n} : 0) + '%'"></div>
+                                <div class="s-absent" th:style="'width:' + (${n} > 0 ? ${t.absent * 100.0 / n} : 0) + '%'"></div>
+                            </div>
+                            <div class="live__tiles">
+                                <div class="tile tile--present"><p>Present</p><p class="tile__n" th:text="${t.present}">24</p></div>
+                                <div class="tile tile--late"><p>Late</p><p class="tile__n" th:text="${t.late}">2</p></div>
+                                <div class="tile tile--absent"><p>Absent</p><p class="tile__n" th:text="${t.absent}">5</p></div>
+                                <div class="tile tile--excused"><p>Excused</p><p class="tile__n" th:text="${t.excused}">1</p></div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="live__main" id="roster" th:fragment="roster"
+                     th:attr="data-url=@{/attendance/sessions/{id}/roster(id=${view.id},sort=${sortName})},data-open=${view.open}">
+                    <div hidden data-totals th:insert="~{:: totals-inner}"></div>
+
+                    <div class="roster__head">
+                        <h2>Class list</h2>
+                        <nav class="seg" aria-label="Arrange students">
+                            <a th:each="s : ${sorts}" th:text="${s.label}"
+                               th:classappend="${s.name() == sortName} ? 'on'"
+                               th:attr="aria-current=${s.name() == sortName} ? 'true'"
+                               th:href="@{/attendance/sessions/{id}(id=${view.id},sort=${s.name()})}">Boys, then girls</a>
+                        </nav>
+                    </div>
+
+                    <p class="empty empty--plain" th:if="${view.shown == 0}">No students on the list for this section yet.</p>
+
+                    <div th:each="g : ${view.groups}">
+                        <h3 class="roster__group" th:if="${g.title != null}" th:text="${g.title} + ' · ' + ${#lists.size(g.rows)}">Boys · 16</h3>
+                        <div class="table-scroll">
+                            <table class="table table--session">
+                                <thead>
+                                    <tr><th scope="col">Name</th><th scope="col">Status</th><th scope="col">Checked in</th><th scope="col">Change</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="r : ${g.rows}">
+                                        <th scope="row" class="who__name" th:text="${r.displayName}">Cruz, Ana M.</th>
+                                        <td><span class="status" th:classappend="'status--' + ${r.status.css}" th:text="${r.status.label}">Present</span></td>
+                                        <td class="num" th:text="${r.time}">8:03 AM</td>
+                                        <td>
+                                            <form class="change" method="post"
+                                                  th:action="@{/attendance/sessions/{sid}/students/{stid}(sid=${view.id},stid=${r.studentId})}">
+                                                <input type="hidden" name="sort" th:value="${sortName}">
+                                                <select name="status" th:attr="aria-label='Change status for ' + ${r.displayName}">
+                                                    <option th:each="s : ${statuses}" th:value="${s}" th:text="${s.label}" th:selected="${s == r.status}">Present</option>
+                                                </select>
+                                                <input type="text" name="reason" maxlength="200" placeholder="Note"  title="A note is needed for excused"
+                                                       th:value="${r.note}" th:attr="aria-label='Note for ' + ${r.displayName}">
+                                                <button type="submit" class="btn btn--ghost btn--sm">Save</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <p class="roster__note">Every change you make is saved in the log with your name.</p>
+
+                    <section class="card live__log" aria-labelledby="log-title">
+                        <h2 id="log-title">Changes</h2>
+                        <p class="empty empty--plain" th:if="${#lists.isEmpty(view.log)}">Nothing has changed yet.</p>
+                        <div class="table-scroll" th:unless="${#lists.isEmpty(view.log)}">
+                            <table class="table">
+                                <thead><tr><th scope="col">When</th><th scope="col">Student</th><th scope="col">Change</th><th scope="col">By</th><th scope="col">Note</th></tr></thead>
+                                <tbody>
+                                    <tr th:each="l : ${view.log}">
+                                        <td th:text="${l.when}">Nov 26, 8:03 AM</td>
+                                        <td th:text="${l.student}">Cruz, Ana</td>
+                                        <td th:text="${l.change}">Absent → Present</td>
+                                        <td th:text="${l.by}">Student scan</td>
+                                        <td th:text="${l.reason != null} ? ${l.reason} : '—'">—</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<div class="backdrop" id="backdrop" hidden></div>
+
+</body>
+</html>

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Notifications')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: topbar}"></header>
+
+<div class="shell">
+    <aside th:replace="~{fragments/layout :: sidebar(${active})}"></aside>
+
+    <main class="content" id="main">
+        <div class="page page--narrow">
+            <div class="page-head">
+                <div>
+                    <h1 class="page-head__title">Notifications</h1>
+                    <p class="page-head__sub">You are told about tasks due within 3 days (or late), new tasks an admin gives you, and events, meetings and urgent announcements. Plain news stays on the home page.</p>
+                </div>
+                <div class="page-head__actions">
+                    <form th:action="@{/notifications/read}" method="post" th:if="${unread > 0}">
+                        <input type="hidden" name="asOf" th:value="${asOf}">
+                        <button class="btn btn--ghost" type="submit">Mark all as read</button>
+                    </form>
+                </div>
+            </div>
+            <section class="card notify__page" aria-label="Notifications">
+                <ul th:replace="~{fragments/notify :: list}"></ul>
+            </section>
+        </div>
+    </main>
+</div>
+
+</body>
+</html>

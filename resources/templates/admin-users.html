@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Users')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: topbar}"></header>
+
+<div class="shell">
+    <aside th:replace="~{fragments/layout :: sidebar(${active})}"></aside>
+
+    <main class="content" id="main">
+        <div class="page">
+            <div class="page-head">
+                <div>
+                    <h1 class="page-head__title">Users</h1>
+                    <p class="page-head__sub">
+                        <span th:if="${canEdit}">Only the Super Admin sees this page. Change a role or a department here. </span>
+                        <span th:unless="${canEdit}">Only the super admin can change roles and departments. </span>
+                        Students are not listed: their advisers manage them from the Master List.
+                    </p>
+                </div>
+            </div>
+
+            <p class="notice" th:if="${message}" role="status" th:text="${message}">Saved.</p>
+            <p class="notice notice--error" th:if="${error}" role="alert" th:text="${error}">Error.</p>
+
+            <div class="table-scroll">
+                <table class="table table--tasks table--users">
+                    <thead>
+                        <tr>
+                            <th scope="col">Name</th>
+                            <th scope="col">Email</th>
+                            <th scope="col">Role</th>
+                            <th scope="col">Department</th>
+                            <th scope="col">Joined</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="u : ${users}">
+                            <th scope="row" class="who__name">
+                                <span th:text="${u.fullName}">Ana Reyes</span>
+                                <span class="status status--present you" th:if="${u.id == meId}">You</span>
+                            </th>
+                            <td th:text="${u.email}">ana@school.edu</td>
+                            <td>
+                                <span class="status status--k-meeting" th:unless="${canEdit and u.id != meId}" th:text="${u.role.label}">Teacher</span>
+                                <form class="role-form" method="post" th:if="${canEdit and u.id != meId}"
+                                      th:action="@{/superadmin/users/{id}/role(id=${u.id})}">
+                                    <select name="role" th:attr="aria-label='Role for ' + ${u.fullName}">
+                                        <option th:each="r : ${roles}" th:value="${r}" th:text="${r.label}"
+                                                th:selected="${r == u.role}">Teacher</option>
+                                    </select>
+                                    <button type="submit" class="btn btn--ghost btn--sm">Save</button>
+                                </form>
+                            </td>
+                            <td>
+                                <span th:unless="${canEdit}" th:text="${u.departmentName != null} ? ${u.departmentName} : '—'">Math</span>
+                                <form class="role-form" method="post" th:if="${canEdit}"
+                                      th:action="@{/superadmin/users/{id}/department(id=${u.id})}">
+                                    <select name="departmentId" th:attr="aria-label='Department for ' + ${u.fullName}">
+                                        <option value="">No department</option>
+                                        <option th:each="d : ${departments}" th:value="${d.id}" th:text="${d.name}"
+                                                th:selected="${d.id == u.departmentId}">Math</option>
+                                    </select>
+                                    <button type="submit" class="btn btn--ghost btn--sm">Save</button>
+                                    <span class="status status--late" th:if="${u.departmentId == null and u.id != meId}">Needs one</span>
+                                </form>
+                            </td>
+                            <td class="num" th:text="${u.createdOn}">2026-11-20</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="roster__note">A new role applies the next time that person logs in. You cannot change your own role.</p>
+        </div>
+    </main>
+</div>
+
+<div class="backdrop" id="backdrop" hidden></div>
+
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Log in')}"></head>
+<body>
+
+<main class="auth auth--split">
+    <aside class="auth__hero" aria-label="About iGradEd">
+        <a class="logo auth__brand" th:href="@{/login}" aria-label="iGradEd">
+            <span class="logo__mark" aria-hidden="true">iG</span>
+            <span class="logo__text">iGrad<strong>Ed</strong></span>
+        </a>
+        <div class="auth__pitch">
+            <p class="auth__big">Take attendance with a scan.</p>
+            <p class="auth__small">Students join their section with a QR code from their adviser. Teachers keep class lists, attendance and files in one place.</p>
+        </div>
+        <p class="auth__foot">Teacher accounts are approved by an admin before the first log in.</p>
+    </aside>
+
+    <section class="auth__panel auth__card" aria-labelledby="auth-title">
+        <div>
+            <h1 class="auth__title" id="auth-title">Log in</h1>
+            <p class="auth__sub">Welcome back.</p>
+        </div>
+
+        <p class="notice notice--error" th:if="${param.error}" role="alert">Incorrect email or password.</p>
+        <p class="notice" th:if="${param.logout}" role="status">You have been logged out.</p>
+        <p class="notice" th:if="${param.registered}" role="status">Account created. You can log in now.</p>
+        <p class="notice" th:if="${param.awaiting}" role="status">Account created. An admin must approve it before you can log in.</p>
+        <p class="notice notice--error" th:if="${param.pending}" role="alert">Your account is waiting for an admin's approval.</p>
+
+        <form class="form" th:action="@{/login}" method="post">
+            <div class="field">
+                <label for="username">Email</label>
+                <input id="username" name="username" type="email" autocomplete="username" required autofocus>
+            </div>
+            <div class="field">
+                <label for="password">Password</label>
+                <input id="password" name="password" type="password" autocomplete="current-password" required>
+            </div>
+            <button class="btn" type="submit">Log in</button>
+        </form>
+
+        <p class="auth__alt">New here? <a th:href="@{/signup}">Create an account</a></p>
+    </section>
+</main>
+
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Edit student')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: topbar}"></header>
+
+<div class="shell">
+    <aside th:replace="~{fragments/layout :: sidebar(${active})}"></aside>
+
+    <main class="content" id="main">
+        <div class="page page--narrow">
+            <div class="page-head">
+                <div>
+                    <p class="page-head__crumb"><a th:href="@{/masterlist/{id}(id=${student.sectionId})}">Back to list</a></p>
+                    <h1 class="page-head__title" id="edit-title" th:text="'Edit ' + ${student.fullName}">Edit student</h1>
+                    <p class="page-head__sub" th:if="${hasAccount}">This student has a login. Changing the name here does not change their account.</p>
+                </div>
+            </div>
+            <p class="notice notice--error" th:if="${error}" role="alert" th:text="${error}">Error.</p>
+            <section class="card formcard">
+                <form class="formcol" method="post" th:action="@{/masterlist/students/{id}(id=${student.id})}" th:object="${form}">
+                    <div class="row2">
+                        <div class="field"><label for="lastName">Last name</label><input id="lastName" name="lastName" type="text" maxlength="60" required th:value="*{lastName}"></div>
+                        <div class="field"><label for="firstName">First name</label><input id="firstName" name="firstName" type="text" maxlength="60" required th:value="*{firstName}"></div>
+                    </div>
+                    <div class="row2">
+                        <div class="field"><label for="middleName">Middle name</label><input id="middleName" name="middleName" type="text" maxlength="60" th:value="*{middleName}"></div>
+                        <div class="field">
+                            <label for="sex">Sex</label>
+                            <select id="sex" name="sex" required>
+                                <option value="">Choose</option>
+                                <option value="MALE" th:selected="*{sex == 'MALE'}">Male</option>
+                                <option value="FEMALE" th:selected="*{sex == 'FEMALE'}">Female</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row2">
+                        <div class="field">
+                            <label for="lrn">LRN</label>
+                            <input id="lrn" name="lrn" type="text" inputmode="numeric" maxlength="14" autocomplete="off" th:value="*{lrn}">
+                            <p class="field-hint">Exactly 12 digits. Leave empty if unknown.</p>
+                        </div>
+                        <div class="field"><label for="studentNo">School ID</label><input id="studentNo" name="studentNo" type="text" maxlength="20" autocomplete="off" th:value="*{studentNo}"></div>
+                    </div>
+                    <div class="field">
+                        <label for="status">Status</label>
+                        <select id="status" name="status">
+                            <option th:each="s : ${statuses}" th:value="${s}" th:text="${s.label}" th:selected="${s.name() == form.status}">Active</option>
+                        </select>
+                        <p class="field-hint">A student who leaves is marked, not deleted, so past attendance stays in the reports.</p>
+                    </div>
+                    <button class="btn btn--lg" type="submit">Save</button>
+                </form>
+            </section>
+        </div>
+    </main>
+</div>
+
+<div class="backdrop" id="backdrop" hidden></div>
+
+</body>
+</html>

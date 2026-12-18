@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Section')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: topbar}"></header>
+
+<div class="shell">
+    <aside th:replace="~{fragments/layout :: sidebar(${active})}"></aside>
+
+    <main class="content" id="main">
+        <div class="page">
+
+            <!-- Title and actions -->
+            <div class="page-head">
+                <div>
+                    <p class="page-head__crumb"><a th:href="@{/masterlist}">Master List</a> / <span th:text="${section.displayName}">Grade 10 – Rizal</span></p>
+                    <h1 class="page-head__title" id="sec-title" th:text="${section.displayName}">Grade 10 – Rizal</h1>
+                    <p class="page-head__sub">
+                        School year <span th:text="${section.schoolYear}">2026–2027</span> ·
+                        <span th:text="${adviserName != null} ? 'Adviser: ' + ${adviserName} : 'No adviser yet'">Adviser</span> ·
+                        <span th:text="${view.shown} + (${view.shown == 1} ? ' student' : ' students') + ' (' + ${view.boys} + ' boys, ' + ${view.girls} + ' girls)'">32 students (16 boys, 16 girls)</span>
+                    </p>
+                </div>
+                <div class="page-head__actions">
+                    <a class="btn btn--ghost" th:if="${canManage}" href="#import">Import list</a>
+                    <a class="btn btn--ghost" th:if="${canManage or !#lists.isEmpty(classes)}"
+                       th:href="@{/masterlist/{id}/attendance(id=${section.id})}">Attendance report</a>
+                    <a class="btn" th:if="${canManage}" href="#add-student">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add student
+                    </a>
+                </div>
+            </div>
+
+            <p class="notice" th:if="${message}" role="status" th:text="${message}">Saved.</p>
+            <p class="notice notice--error" th:if="${error}" role="alert" th:text="${error}">Error.</p>
+            <p class="notice notice--error" th:if="${problems}" role="alert">
+                Some lines were skipped:
+                <span class="block" th:each="p : ${problems}" th:text="${p}">Line 2: problem</span>
+            </p>
+
+            <!-- Join QR, approvals, attendance donut: the adviser and admins only -->
+            <div class="waitbar phone-only" th:if="${canManage and !#lists.isEmpty(pending)}">
+                <div>
+                    <p class="waitbar__t" th:text="${#lists.size(pending)} + ' waiting for approval'">2 waiting for approval</p>
+                    <p class="waitbar__s" th:text="${pending[0].name}">Santos, Mia L.</p>
+                </div>
+                <a class="btn btn--sm" href="#pend-title">Review</a>
+            </div>
+
+            <div class="trio" th:if="${canManage}">
+
+                <section class="card trio__card trio__card--qr" aria-labelledby="join-title">
+                    <div th:if="${joinOpen}" class="qrcard">
+                        <img class="qr qr--card" th:src="@{/masterlist/{id}/join-qr.svg(id=${section.id})}"
+                             alt="QR code that students scan to join this section" width="148" height="148">
+                        <div class="qrcard__info">
+                            <h2 id="join-title">Join QR</h2>
+                            <p class="qrcard__text">Students scan this to ask to join. You approve each one.</p>
+                            <p class="qrcard__code"><span>Code</span> <strong th:text="${joinCode}">K7M2QX4P</strong></p>
+                            <p class="qrcard__exp" th:text="'Works until ' + ${#temporals.format(joinExpires, 'MMM d, h:mm a')}">Works until Dec 25</p>
+                            <a class="btn btn--ghost btn--sm phone-only" target="_blank" rel="noopener"
+                               th:href="@{/masterlist/{id}/join-qr.svg(id=${section.id})}">Show full-screen QR</a>
+                            <div class="actions">
+                                <form method="post" th:action="@{/masterlist/{id}/join/new(id=${section.id})}"
+                                      onsubmit="return confirm('Make a new QR? The old one stops working.')">
+                                    <button type="submit" class="btn btn--ghost btn--sm">New code</button>
+                                </form>
+                                <form method="post" th:action="@{/masterlist/{id}/join/off(id=${section.id})}">
+                                    <button type="submit" class="btn btn--ghost btn--sm">Turn off</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    <div th:unless="${joinOpen}" class="qrcard qrcard--off">
+                        <div class="qrcard__info">
+                            <h2 id="join-title">Join QR</h2>
+                            <p class="qrcard__text">Joining is off. Students can't send requests until you make a QR.</p>
+                            <form method="post" th:action="@{/masterlist/{id}/join/new(id=${section.id})}">
+                                <button type="submit" class="btn btn--sm">Make a join QR</button>
+                            </form>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="card trio__card" aria-labelledby="pend-title">
+                    <div class="trio__head">
+                        <h2 id="pend-title">Waiting for approval</h2>
+                        <span class="chip chip--late" th:if="${!#lists.isEmpty(pending)}" th:text="${#lists.size(pending)} + ' new'">2 new</span>
+                    </div>
+                    <p class="trio__empty" th:if="${#lists.isEmpty(pending)}">No one is waiting right now.</p>
+                    <ul class="pending">
+                        <li class="pending__item" th:each="p : ${pending}">
+                            <div class="pending__who">
+                                <strong th:text="${p.name}">Santos, Mia L.</strong>
+                                <span th:text="${p.sexLabel} + (${p.studentNo != null} ? ' · ID ' + ${p.studentNo} : '') + ' · ' + ${p.when}">Female · Nov 26</span>
+                            </div>
+                            <form class="pending__form" method="post"
+                                  th:action="@{/masterlist/join-requests/{rid}/approve(rid=${p.requestId})}">
+                                <input type="hidden" name="sectionId" th:value="${section.id}">
+                                <select name="matchId" th:attr="aria-label='Match for ' + ${p.name}">
+                                    <option value="" th:selected="${#lists.isEmpty(p.matches)}">Add as a new student</option>
+                                    <option th:each="m : ${p.matches}" th:value="${m.studentId}"
+                                            th:text="'Same person as ' + ${m.displayName} + (${m.lrn != null} ? ' (LRN ' + ${m.lrn} + ')' : '')"
+                                            th:selected="${mStat.first}">Same person as Cruz, Ana</option>
+                                </select>
+                                <button type="submit" class="btn btn--sm">Approve</button>
+                            </form>
+                            <form method="post" th:action="@{/masterlist/join-requests/{rid}/reject(rid=${p.requestId})}">
+                                <input type="hidden" name="sectionId" th:value="${section.id}">
+                                <button type="submit" class="btn btn--ghost btn--sm">Decline</button>
+                            </form>
+                        </li>
+                    </ul>
+                </section>
+
+                <section class="card trio__card" aria-labelledby="pie-title">
+                    <div class="donutcard">
+                        <div class="donut" role="img"
+                             th:attr="aria-label=${pie.total == 0} ? 'No attendance recorded yet' : 'Attendance donut, the numbers are listed beside it'">
+                            <div class="donut__ring" th:style="${pie.style}"></div>
+                            <div class="donut__hole"><div><p class="donut__num" th:text="${rateText}">86%</p><p class="donut__cap">present</p></div></div>
+                        </div>
+                        <div class="donutcard__legend">
+                            <h2 id="pie-title">Section attendance</h2>
+                            <p class="lg" th:each="s : ${pie.slices}">
+                                <i th:class="'dot dot--' + ${s.css}"></i>
+                                <span th:text="${s.label}">Present</span>
+                                <strong class="num" th:text="${s.percent}">86%</strong>
+                            </p>
+                            <p class="trio__empty" th:if="${pie.total == 0}">Nothing recorded yet.</p>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Students -->
+            <section class="roster" aria-labelledby="list-title">
+                <div class="roster__head">
+                    <h2 id="list-title">Students</h2>
+                    <nav class="seg" aria-label="Arrange the list">
+                        <a th:each="s : ${sorts}" th:text="${s.label}"
+                           th:classappend="${s.name() == sortName} ? 'on'"
+                           th:attr="aria-current=${s.name() == sortName ? 'true' : null}"
+                           th:href="@{/masterlist/{id}(id=${section.id},sort=${s.name()},inactive=${showInactive})}">Boys, then girls</a>
+                        <a th:if="${view.inactive > 0}"
+                           th:href="@{/masterlist/{id}(id=${section.id},sort=${sortName},inactive=${!showInactive})}"
+                           th:text="${showInactive} ? 'Hide transferred / dropped' : 'Show ' + ${view.inactive} + ' transferred / dropped'">Show</a>
+                    </nav>
+                </div>
+
+                <p class="empty" th:if="${view.shown == 0}">No students yet. Students join with the QR, or you can add them below.</p>
+
+                <div class="roster__tabs phone-only" role="tablist" aria-label="Show boys or girls" th:if="${#lists.size(view.groups) > 1}">
+                    <button type="button" role="tab" th:each="g, st : ${view.groups}" th:attr="data-group=${st.index},aria-selected=${st.first}"
+                            th:classappend="${st.first} ? 'on'" th:text="${g.title}">Boys · 16</button>
+                </div>
+
+                <div class="roster__grp" th:each="g, st : ${view.groups}" th:attr="data-group=${st.index}">
+                    <h3 class="roster__group" th:if="${g.title != null}" th:text="${g.title} + ' · ' + ${#lists.size(g.rows)}">Boys · 16</h3>
+                    <div class="table-scroll">
+                        <table class="table table--roster">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Name</th>
+                                    <th scope="col">LRN</th>
+                                    <th scope="col" class="center" th:if="${canManage}">Present</th>
+                                    <th scope="col" class="center" th:if="${canManage}">Late</th>
+                                    <th scope="col" class="center" th:if="${canManage}">Absent</th>
+                                    <th scope="col" class="center" th:if="${canManage}">Excused</th>
+                                    <th scope="col" th:if="${canManage}"><span class="sr-only">Actions</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="r : ${g.rows}" th:classappend="${r.status.name() != 'ACTIVE'} ? 'is-inactive'">
+                                    <th scope="row" class="who">
+                                        <span class="who__av" aria-hidden="true"
+                                              th:with="c=${#strings.indexOf(r.displayName, ', ')}"
+                                              th:text="${c > -1 ? #strings.toUpperCase(#strings.substring(r.displayName, c + 2, c + 3)) : ''} + ${#strings.toUpperCase(#strings.substring(r.displayName, 0, 1))}">AC</span>
+                                        <span class="who__name" th:text="${r.displayName}">Cruz, Ana M.</span>
+                                        <small class="who__sub">
+                                            <span th:text="${r.sexLabel} + (${r.studentNo != null} ? ' · ID ' + ${r.studentNo} : '')">Female · ID 2026-001</span>
+                                            <span class="badge" th:if="${r.status.name() != 'ACTIVE'}" th:text="${r.statusLabel}">Transferred</span>
+                                            <span class="badge" th:if="${!r.hasAccount}" title="No account yet">no login</span>
+                                        </small>
+                                    </th>
+                                    <td class="lrn" th:text="${r.lrn != null} ? ${r.lrn} : '—'">136402100114</td>
+                                    <td class="center" th:if="${canManage}"><span class="cnt cnt--present" th:text="${r.counts.present}">0</span></td>
+                                    <td class="center" th:if="${canManage}"><span class="cnt cnt--late" th:text="${r.counts.late}">0</span></td>
+                                    <td class="center" th:if="${canManage}"><span class="cnt cnt--absent" th:text="${r.counts.absent}">0</span></td>
+                                    <td class="center" th:if="${canManage}"><span class="cnt cnt--excused" th:text="${r.counts.excused}">0</span></td>
+                                    <td class="right" th:if="${canManage}">
+                                        <a class="lnk" th:href="@{/masterlist/students/{sid}/edit(sid=${r.id})}"
+                                           th:attr="aria-label='Edit ' + ${r.displayName}">Edit</a>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <p class="roster__note" th:if="${canManage}">LRNs are visible to the adviser, the section's teachers and admins only.</p>
+            </section>
+
+            <!-- Forms for managing the section -->
+            <section class="card" th:if="${canManage}" id="add-student" aria-labelledby="add-title">
+                <header class="card__head">
+                    <h2 class="card__title" id="add-title">Add a student</h2>
+                </header>
+                <form class="upload" method="post" th:action="@{/masterlist/{id}/students(id=${section.id})}">
+                    <div class="field"><label for="a-last">Last name</label><input id="a-last" name="lastName" type="text" maxlength="60" required></div>
+                    <div class="field"><label for="a-first">First name</label><input id="a-first" name="firstName" type="text" maxlength="60" required></div>
+                    <div class="field"><label for="a-mid">Middle name (optional)</label><input id="a-mid" name="middleName" type="text" maxlength="60"></div>
+                    <div class="field">
+                        <label for="a-sex">Sex</label>
+                        <select id="a-sex" name="sex" required>
+                            <option value="">Choose</option>
+                            <option value="MALE">Male</option>
+                            <option value="FEMALE">Female</option>
+                        </select>
+                    </div>
+                    <div class="field"><label for="a-lrn">LRN (12 digits, optional)</label><input id="a-lrn" name="lrn" type="text" inputmode="numeric" maxlength="14" autocomplete="off"></div>
+                    <div class="field"><label for="a-no">School ID (optional)</label><input id="a-no" name="studentNo" type="text" maxlength="20" autocomplete="off"></div>
+                    <button class="btn" type="submit">Add student</button>
+                </form>
+            </section>
+
+            <section class="card" th:if="${canManage}" id="import" aria-labelledby="imp-title">
+                <header class="card__head">
+                    <h2 class="card__title" id="imp-title">Import list</h2>
+                </header>
+                <form class="upload" method="post" th:action="@{/masterlist/{id}/import(id=${section.id})}">
+                    <div class="field">
+                        <label for="list">One student per line</label>
+                        <textarea id="list" name="list" rows="6" required placeholder="Cruz, Ana, F, 123456789012&#10;Abad, Ben, M"></textarea>
+                        <p class="field-hint">Last name, First name, M or F, and the LRN if you have it. Students who sign up later are matched to these names.</p>
+                    </div>
+                    <button class="btn" type="submit">Add students</button>
+                </form>
+            </section>
+
+            <section class="card" aria-labelledby="cls-title">
+                <header class="card__head">
+                    <h2 class="card__title" id="cls-title">Classes taught to this section</h2>
+                </header>
+                <p class="empty" th:if="${#lists.isEmpty(classes)}">No teacher has added a class for this section yet.</p>
+                <div class="table-wrap" th:unless="${#lists.isEmpty(classes)}">
+                    <table class="table">
+                        <thead><tr><th scope="col">Subject</th><th scope="col">Teacher</th><th scope="col"><span class="sr-only">Open</span></th></tr></thead>
+                        <tbody>
+                            <tr th:each="c : ${classes}">
+                                <td class="file-name" th:text="${c.subject}">Math</td>
+                                <td th:text="${c.teacherName}">Mr. Cruz</td>
+                                <td class="right"><a class="btn btn--ghost btn--sm" th:if="${c.canRun}" th:href="@{/classes/{id}(id=${c.id})}">Attendance</a></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <form class="upload" method="post" th:action="@{/masterlist/{id}/classes(id=${section.id})}">
+                    <div class="field">
+                        <label for="subject">I teach this section</label>
+                        <input id="subject" name="subject" type="text" maxlength="80" required placeholder="Subject, e.g. Mathematics">
+                    </div>
+                    <button class="btn" type="submit">Add my class</button>
+                </form>
+            </section>
+
+            <section class="card" th:if="${advisers != null}" aria-labelledby="adv-title">
+                <header class="card__head">
+                    <h2 class="card__title" id="adv-title">Adviser</h2>
+                </header>
+                <form class="role-form pad" method="post" th:action="@{/masterlist/{id}/adviser(id=${section.id})}">
+                    <select name="adviserId" aria-label="Adviser">
+                        <option value="">No adviser</option>
+                        <option th:each="a : ${advisers}" th:value="${a.id}" th:text="${a.name}"
+                                th:selected="${a.id == section.adviserId}">Ana Reyes</option>
+                    </select>
+                    <button type="submit" class="btn btn--ghost btn--sm">Change adviser</button>
+                </form>
+            </section>
+        </div>
+    </main>
+</div>
+
+<div class="backdrop" id="backdrop" hidden></div>
+
+</body>
+</html>

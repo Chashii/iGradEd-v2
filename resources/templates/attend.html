@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Attendance')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: topbar}"></header>
+
+<div class="shell">
+    <aside th:replace="~{fragments/layout :: sidebar(${active})}"></aside>
+
+    <main class="content" id="main">
+        <div class="scan">
+            <p class="notice notice--error" th:if="${error}" role="alert" th:text="${error}">Error.</p>
+
+            <div th:if="${preview != null}">
+                <div class="scan__head" th:if="${preview.onList}">
+                    <p>You scanned the code for</p>
+                    <h1 th:text="${preview.subject}">Mathematics 10</h1>
+                </div>
+                <div class="scan__head" th:unless="${preview.onList}">
+                    <h1>Attendance</h1>
+                </div>
+
+                <section class="card scan__rows" aria-label="Class details" th:if="${preview.onList}">
+                    <div class="row"><span>Section</span><span th:text="${preview.sectionName}">Grade 10 - Rizal</span></div>
+                    <div class="row" th:if="${preview.teacher != null}"><span>Teacher</span><span th:text="${preview.teacher}">Ana Reyes</span></div>
+                    <div class="row"><span>Date</span><span th:text="${preview.when}">Fri, Dec 11</span></div>
+                    <div class="row"><span>Signed in as</span><span th:text="${preview.signedInAs}">Juan P. Dela Cruz</span></div>
+                </section>
+
+                <p class="scan__msg" th:if="${!preview.onList}">You are not on the list for this class, so you can't mark attendance here.</p>
+                <p class="scan__msg" th:if="${preview.onList and !preview.open}">This attendance is already closed.</p>
+
+                <div class="scan__act" th:if="${preview.onList and preview.open}">
+                    <form method="post" th:action="@{/attend/{id}(id=${sessionId})}">
+                        <input type="hidden" name="t" th:value="${token}">
+                        <button class="big" type="submit">I am here</button>
+                    </form>
+                    <p>Only tap this if you are in the room. If the code has expired, scan the screen again.</p>
+                </div>
+            </div>
+
+            <div th:if="${result}">
+                <div class="scan__head">
+                    <p th:text="${result.subject} + ' · ' + ${result.sectionName}">Math</p>
+                    <h1 th:text="${result.alreadyMarked} ? 'Already recorded' : 'You are checked in'">You are checked in</h1>
+                </div>
+                <div class="scan__done" role="status">
+                    <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-7"/></svg>
+                    <div>
+                        <p class="scan__big" th:text="${result.alreadyMarked} ? 'You are already marked ' + ${result.status.label.toLowerCase()} : 'You are marked ' + ${result.status.label.toLowerCase()}">You are marked present</p>
+                        <p th:text="${result.subject} + ', ' + ${result.sectionName}">Math, Grade 10</p>
+                    </div>
+                </div>
+            </div>
+
+            <a class="big big--ghost" th:href="@{/me}">See my attendance</a>
+        </div>
+    </main>
+</div>
+
+<div class="backdrop" id="backdrop" hidden></div>
+
+</body>
+</html>

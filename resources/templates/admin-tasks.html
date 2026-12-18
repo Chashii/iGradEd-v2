@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Tasks')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: topbar}"></header>
+
+<div class="shell">
+    <aside th:replace="~{fragments/layout :: sidebar(${active})}"></aside>
+
+    <main class="content" id="main">
+        <div class="page">
+            <div class="page-head">
+                <div>
+                    <h1 class="page-head__title">Tasks</h1>
+                    <p class="page-head__sub">Give a task to the teachers in your department. It appears in their To-do and they get a notification.</p>
+                </div>
+            </div>
+
+            <p class="notice" th:if="${message}" role="status" th:text="${message}">Saved.</p>
+            <p class="notice notice--error" th:if="${error}" role="alert" th:text="${error}">Error.</p>
+
+            <div class="split">
+                <section class="card split__form" aria-labelledby="give-h">
+                    <h2 id="give-h">Give a task</h2>
+                    <p class="empty empty--plain" th:if="${#lists.isEmpty(recipients)}">
+                        There is nobody to give tasks to yet. Ask the super admin to put you and your teachers in a department.
+                    </p>
+                    <form class="formcol" method="post" th:action="@{/admin/tasks}" th:object="${form}"
+                          th:unless="${#lists.isEmpty(recipients)}">
+                        <div class="field">
+                            <label for="to">For</label>
+                            <select id="to" name="to">
+                                <option th:each="r : ${recipients}" th:value="${r.value}" th:text="${r.label}"
+                                        th:selected="${r.value == form.to}">All teachers in my department</option>
+                            </select>
+                            <p class="field-error" th:if="${#fields.hasErrors('to')}" th:errors="*{to}">Error</p>
+                        </div>
+                        <div class="field">
+                            <label for="title">Task</label>
+                            <input id="title" name="title" type="text" maxlength="120" autocomplete="off"
+                                   placeholder="For example: Submit Q2 grades" th:value="*{title}">
+                            <p class="field-error" th:if="${#fields.hasErrors('title')}" th:errors="*{title}">Error</p>
+                        </div>
+                        <div class="field">
+                            <label for="due">Due date <span class="opt">(optional)</span></label>
+                            <input id="due" name="due" type="date" th:value="*{due}">
+                            <p class="field-error" th:if="${#fields.hasErrors('due')}">Enter a valid date.</p>
+                        </div>
+                        <button class="btn btn--lg" type="submit">Give task</button>
+                    </form>
+                </section>
+
+                <section class="split__main" aria-labelledby="given-h">
+                    <h2 id="given-h">Tasks you have given</h2>
+                    <p class="empty empty--plain" th:if="${#lists.isEmpty(assigned)}">You haven't given any tasks yet.</p>
+                    <div class="table-scroll" th:unless="${#lists.isEmpty(assigned)}">
+                        <table class="table table--tasks">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Task</th>
+                                    <th scope="col">For</th>
+                                    <th scope="col">Due</th>
+                                    <th scope="col">Status</th>
+                                    <th scope="col" class="right"><span class="sr-only">Actions</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="t : ${assigned}">
+                                    <th scope="row" class="who__name" th:text="${t.title}">Submit grades</th>
+                                    <td th:text="${t.teacher}">Ana Reyes</td>
+                                    <td class="num" th:text="${t.due}">Dec 12</td>
+                                    <td><span class="status" th:classappend="${t.done} ? 'status--present' : 'status--plain'" th:text="${t.done} ? 'Done' : 'To do'">To do</span></td>
+                                    <td class="right">
+                                        <form class="lnk-form" th:action="@{/admin/tasks/{id}/delete(id=${t.id})}" method="post"
+                                              onsubmit="return confirm('Take this task back from the teacher?')">
+                                            <button type="submit" class="lnk"
+                                                    th:attr="aria-label='Take back ' + ${t.title} + ' from ' + ${t.teacher}">Take back</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="roster__note">You only see tasks you gave. Teachers can tick a task but cannot delete it.</p>
+                </section>
+            </div>
+        </div>
+    </main>
+</div>
+
+<div class="backdrop" id="backdrop" hidden></div>
+
+</body>
+</html>

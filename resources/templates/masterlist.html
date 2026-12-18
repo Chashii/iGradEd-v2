@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Master List')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: topbar}"></header>
+
+<div class="shell">
+    <aside th:replace="~{fragments/layout :: sidebar(${active})}"></aside>
+
+    <main class="content" id="main">
+        <div class="page">
+            <div class="page-head">
+                <div>
+                    <h1 class="page-head__title" id="ml-title">Master List</h1>
+                    <p class="page-head__sub">Your sections and the students in them. Sections you advise show a join QR and any students waiting for approval.</p>
+                </div>
+            </div>
+
+            <p class="notice" th:if="${message}" role="status" th:text="${message}">Saved.</p>
+            <p class="notice notice--error" th:if="${error}" role="alert" th:text="${error}">Error.</p>
+
+            <p class="empty empty--plain" th:if="${#lists.isEmpty(cards)}">
+                You have no sections yet. An admin creates sections and chooses the adviser of each one.
+                Once you are an adviser, or add a class for a section, it shows up here.
+            </p>
+
+            <div class="sec-grid sec-grid--page" th:unless="${#lists.isEmpty(cards)}">
+                <a class="sec-card" th:each="c : ${cards}" th:href="@{/masterlist/{id}(id=${c.id})}">
+                    <span class="sec-card__top">
+                        <strong class="sec-card__name" th:text="${c.displayName}">Grade 10 - Rizal</strong>
+                        <span class="tag" th:classappend="${c.myRole == 'Adviser'} ? 'tag--adv' : 'tag--teach'" th:text="${c.myRole}">Adviser</span>
+                    </span>
+                    <span class="sec-card__meta">
+                        School year <span th:text="${c.schoolYear}">2026-2027</span><br>
+                        <span th:text="${c.adviserName != null} ? 'Adviser: ' + ${c.adviserName} : 'No adviser yet'">Adviser: Ana Reyes</span>
+                    </span>
+                    <span class="sec-card__count">
+                        <span><strong th:text="${c.students}">32</strong> <span class="sec-card__unit" th:text="${c.students == 1} ? 'student' : 'students'">students</span></span>
+                        <span class="chip chip--late" th:if="${c.pending > 0}" th:text="${c.pending} + ' waiting'">2 waiting</span>
+                    </span>
+                    <span class="sec-card__split" th:text="${c.boys} + ' boys · ' + ${c.girls} + ' girls'">15 boys · 17 girls</span>
+                </a>
+            </div>
+
+            <section class="card" th:if="${canCreate}" aria-labelledby="new-sec-title">
+                <header class="card__head">
+                    <h2 class="card__title" id="new-sec-title">New section</h2>
+                </header>
+                <form class="upload" method="post" th:action="@{/masterlist}">
+                    <div class="field">
+                        <label for="gradeLevel">Grade level</label>
+                        <input id="gradeLevel" name="gradeLevel" type="text" maxlength="20" required placeholder="e.g. Grade 10">
+                    </div>
+                    <div class="field">
+                        <label for="name">Section name</label>
+                        <input id="name" name="name" type="text" maxlength="60" required placeholder="e.g. Rizal">
+                    </div>
+                    <div class="field">
+                        <label for="schoolYear">School year</label>
+                        <input id="schoolYear" name="schoolYear" type="text" maxlength="9" required th:value="${suggestedYear}">
+                    </div>
+                    <div class="field">
+                        <label for="adviserId">Adviser</label>
+                        <select id="adviserId" name="adviserId">
+                            <option value="">Choose later</option>
+                            <option th:each="a : ${advisers}" th:value="${a.id}" th:text="${a.name}">Ana Reyes</option>
+                        </select>
+                    </div>
+                    <button class="btn" type="submit">Create section</button>
+                </form>
+            </section>
+        </div>
+    </main>
+</div>
+
+<div class="backdrop" id="backdrop" hidden></div>
+
+</body>
+</html>

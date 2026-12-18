@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Profile')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: topbar}"></header>
+
+<div class="shell">
+    <aside th:replace="~{fragments/layout :: sidebar(${active})}"></aside>
+
+    <main class="content" id="main">
+        <div class="page page--narrow">
+            <div class="page-head">
+                <div class="profile__top">
+                    <span class="profile__av" aria-hidden="true"
+                          th:text="${#strings.toUpperCase(#strings.substring(me.fullName, 0, 1))}">A</span>
+                    <div>
+                        <h1 class="page-head__title" id="profile-title" th:text="${me.fullName}">Full Name</h1>
+                        <p class="page-head__sub"><span class="status status--k-meeting" th:text="${me.role.label}">Teacher</span></p>
+                    </div>
+                </div>
+            </div>
+
+            <section class="card scan__rows profile__rows" aria-labelledby="profile-title">
+                <div class="row"><span>Email</span><span th:text="${me.email}">name@example.com</span></div>
+                <div class="row"><span>Role</span><span th:text="${me.role.label}">Teacher</span></div>
+                <div class="row"><span>Member since</span><span th:text="${#temporals.format(me.createdOn, 'MMM d, yyyy')}">Nov 20, 2026</span></div>
+            </section>
+
+            <form th:action="@{/logout}" method="post">
+                <button type="submit" class="btn btn--ghost">Log out</button>
+            </form>
+        </div>
+    </main>
+</div>
+
+<div class="backdrop" id="backdrop" hidden></div>
+
+</body>
+</html>

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Attendance report')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: topbar}"></header>
+
+<div class="shell">
+    <aside th:replace="~{fragments/layout :: sidebar(${active})}"></aside>
+
+    <main class="content" id="main">
+        <div class="page">
+            <div class="page-head">
+                <div>
+                    <p class="page-head__crumb"><a th:href="@{/masterlist/{id}(id=${section.id})}">Back to list</a></p>
+                    <h1 class="page-head__title" id="rep-title" th:text="'Attendance: ' + ${section.displayName}">Attendance</h1>
+                </div>
+            </div>
+            <section class="card formcard" aria-label="Filters">
+                <form class="filters" method="get" th:action="@{/masterlist/{id}/attendance(id=${section.id})}">
+                    <div class="field">
+                        <label for="class">Class</label>
+                        <select id="class" name="class">
+                            <option value="" th:if="${view.canManage}" th:selected="${classId == null}">All classes</option>
+                            <option th:each="c : ${classes}" th:value="${c.id}" th:text="${c.subject} + ' — ' + ${c.teacherName}"
+                                    th:selected="${c.id == classId}">Math</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="range">Dates</label>
+                        <select id="range" name="range">
+                            <option value="all" th:selected="${range == 'all'}">All time</option>
+                            <option value="month" th:selected="${range == 'month'}">This month</option>
+                            <option value="week" th:selected="${range == 'week'}">This week</option>
+                            <option value="custom" th:selected="${range == 'custom'}">Choose dates</option>
+                        </select>
+                    </div>
+                    <div class="field"><label for="from">From</label><input id="from" name="from" type="date" th:value="${from}"></div>
+                    <div class="field"><label for="to">To</label><input id="to" name="to" type="date" th:value="${to}"></div>
+                    <div class="field">
+                        <label for="sort">Arrange</label>
+                        <select id="sort" name="sort">
+                            <option th:each="s : ${sorts}" th:value="${s.name()}" th:text="${s.label}" th:selected="${s.name() == sortName}">Boys, then girls</option>
+                        </select>
+                    </div>
+                    <label class="check"><input type="checkbox" name="inactive" value="true" th:checked="${showInactive}"> Include transferred / dropped</label>
+                    <button class="btn btn--lg" type="submit">Show</button>
+                </form>
+            </section>
+
+            <section class="card formcard" aria-labelledby="pie-title">
+                <h2 id="pie-title">How often</h2>
+                <div class="pie-wrap">
+                    <div class="pie" th:style="${pie.style}" role="img"
+                         th:attr="aria-label=${pie.total == 0} ? 'No attendance recorded yet' : 'Pie graph of attendance, see the table beside it'"></div>
+                    <table class="legend">
+                        <thead><tr><th scope="col">Status</th><th scope="col" class="num">Times</th><th scope="col" class="num">Share</th></tr></thead>
+                        <tbody>
+                            <tr th:each="s : ${pie.slices}">
+                                <th scope="row"><span class="dot" th:classappend="'dot--' + ${s.css}"></span><span th:text="${s.label}">Present</span></th>
+                                <td class="num" th:text="${s.count}">0</td>
+                                <td class="num" th:text="${s.percent}">0%</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="field-hint" th:if="${pie.total == 0}">Nothing recorded for these filters yet.</p>
+            </section>
+
+            <section class="lk-block" aria-labelledby="who-title">
+                <h2 id="who-title">Each student</h2>
+                <div class="table-scroll" th:each="g : ${view.groups}">
+                    <h3 class="roster__group" th:if="${g.title != null}" th:text="${g.title} + ' (' + ${#lists.size(g.rows)} + ')'">Boys</h3>
+                    <table class="table table--tasks table--meetings">
+                        <thead>
+                            <tr>
+                                <th scope="col">Name</th>
+                                <th scope="col" class="num">Present</th>
+                                <th scope="col" class="num">Late</th>
+                                <th scope="col" class="num">Absent</th>
+                                <th scope="col" class="num">Excused</th>
+                                <th scope="col" class="num">Rate</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="r : ${g.rows}" th:classappend="${r.status.name() != 'ACTIVE'} ? 'is-inactive'">
+                                <th scope="row" class="who__name" th:text="${r.displayName}">Cruz, Ana M.</th>
+                                <td class="center"><span class="cnt cnt--present" th:text="${r.counts.present}">0</span></td>
+                                <td class="center"><span class="cnt cnt--late" th:text="${r.counts.late}">0</span></td>
+                                <td class="center"><span class="cnt cnt--absent" th:text="${r.counts.absent}">0</span></td>
+                                <td class="center"><span class="cnt cnt--excused" th:text="${r.counts.excused}">0</span></td>
+                                <td class="num" th:text="${r.counts.rateText()}">100%</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="empty empty--plain" th:if="${view.shown == 0}">There are no students to show.</p>
+                <p class="roster__note">Rate = present and late out of all meetings. Excused meetings are not counted against a student.</p>
+            </section>
+        </div>
+    </main>
+</div>
+
+<div class="backdrop" id="backdrop" hidden></div>
+
+</body>
+</html>

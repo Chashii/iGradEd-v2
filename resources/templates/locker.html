@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Locker')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: topbar}"></header>
+
+<div class="shell">
+    <aside th:replace="~{fragments/layout :: sidebar(${active})}"></aside>
+
+    <main class="content" id="main">
+        <div class="page locker">
+            <div class="page-head">
+                <div>
+                    <h1 class="page-head__title">Locker</h1>
+                    <p class="page-head__sub">Your own file storage. Only you can see what is in here.</p>
+                </div>
+                <div class="page-head__actions">
+                    <a class="btn btn--ghost" href="#folder">New folder</a>
+                    <a class="btn btn--ghost" th:if="${totalCount > 0}" th:href="@{/locker/export}">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>Export all (.zip)</a>
+                    <a class="btn" href="#upload-form">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>Upload files</a>
+                </div>
+            </div>
+
+            <p class="notice" th:if="${saved != null and saved > 0}" role="status"
+               th:text="${saved == 1 ? '1 file uploaded.' : saved + ' files uploaded.'}">2 files uploaded.</p>
+            <div class="notice notice--error" th:if="${problems != null and !#lists.isEmpty(problems)}" role="alert">
+                <p>Some files were not uploaded:</p>
+                <ul class="problems">
+                    <li th:each="p : ${problems}" th:text="${p}">file.exe: this file type is not allowed.</li>
+                </ul>
+            </div>
+            <p class="notice" th:if="${deleted}" role="status">File deleted.</p>
+            <p class="notice notice--error" th:if="${param.tooBig}" role="alert"
+               th:text="'That upload was too large. Each file can be up to ' + ${maxFileLabel} + ', and one upload up to 100 MB.'">Too large.</p>
+            <p class="notice" th:if="${param.empty}" role="status">There are no files to export yet.</p>
+
+            <section class="card lk-storage" aria-labelledby="st-h">
+                <div class="lk-storage__head">
+                    <h2 id="st-h">Storage</h2>
+                    <p><strong th:text="${usage.usedLabel}">0.84 GB</strong> <span>of <span th:text="${usage.quotaLabel}">2 GB</span> used</span></p>
+                </div>
+                <div class="usage__bar" role="progressbar" aria-label="Locker space used"
+                     aria-valuemin="0" aria-valuemax="100"
+                     th:attr="aria-valuenow=${usage.percent}"
+                     th:classappend="${usage.high} ? 'is-high'">
+                    <span th:style="'width:' + ${usage.percent} + '%'"></span>
+                </div>
+            </section>
+
+            <section class="lk-block" aria-labelledby="fo-h" th:if="${totalCount > 0}">
+                <h2 id="fo-h">Folders</h2>
+                <div class="lk-folders">
+                    <a class="card fold" th:href="@{/locker}" th:classappend="${selectedFolder == null} ? 'is-active'">
+                        <span class="fold__ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></span>
+                        <span><span class="fold__n">All files</span><span class="fold__c" th:text="${totalCount == 1 ? '1 file' : totalCount + ' files'}">3 files</span></span>
+                    </a>
+                    <a class="card fold" th:each="f : ${folders}" th:href="@{/locker(folder=${f.name})}"
+                       th:classappend="${f.name == selectedFolder} ? 'is-active'">
+                        <span class="fold__ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></span>
+                        <span><span class="fold__n" th:text="${f.name}">Lesson plans</span><span class="fold__c" th:text="${f.count == 1 ? '1 file' : f.count + ' files'}">8 files</span></span>
+                    </a>
+                </div>
+            </section>
+
+            <!-- The CSRF token is also put in the address because this form is multipart -->
+            <form class="drop" id="upload-form" method="post" enctype="multipart/form-data"
+                  th:action="@{/locker/upload(_csrf=${_csrf.token})}"
+                  th:attr="data-max=${maxFileBytes}, data-remaining=${usage.remainingBytes}">
+                <svg class="drop__ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>
+                <p class="drop__t">Add files to your Locker</p>
+                <div class="drop__row">
+                    <div class="field">
+                        <label for="folder">Folder</label>
+                        <input id="folder" name="folder" type="text" list="folder-list" maxlength="60"
+                               placeholder="General" autocomplete="off" th:value="${selectedFolder}">
+                        <datalist id="folder-list">
+                            <option th:each="f : ${folders}" th:value="${f.name}"></option>
+                        </datalist>
+                    </div>
+                    <div class="field">
+                        <label for="files">Files</label>
+                        <input id="files" name="files" type="file" multiple required th:accept="${accept}">
+                    </div>
+                    <button class="btn" type="submit" id="upload-btn">Upload</button>
+                </div>
+                <p class="drop__hint" th:text="'Pick a folder you already have or type a new name. ' + ${typesLabel} + '. Up to ' + ${maxFileLabel} + ' each.'">PDF, DOCX. Up to 50 MB each.</p>
+            </form>
+
+            <section class="lk-block" aria-labelledby="fi-h">
+                <div class="roster__head">
+                    <h2 id="fi-h" th:text="${selectedFolder != null} ? ${selectedFolder} : 'Files in your Locker'">Files in your Locker</h2>
+                    <a class="btn btn--ghost btn--sm" th:if="${selectedFolder != null and !#lists.isEmpty(files)}"
+                       th:href="@{/locker/export(folder=${selectedFolder})}">Export this folder (.zip)</a>
+                </div>
+
+                <p class="empty empty--plain" th:if="${#lists.isEmpty(files)}">
+                    No files here yet. Use the box above to add your first one.
+                </p>
+
+                <div class="table-scroll" th:unless="${#lists.isEmpty(files)}">
+                    <table class="table table--files">
+                        <thead>
+                            <tr>
+                                <th scope="col">Name</th>
+                                <th scope="col">Size</th>
+                                <th scope="col">Added</th>
+                                <th scope="col" class="right"><span class="sr-only">Actions</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="f : ${files}">
+                                <th scope="row">
+                                    <span class="fn">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg>
+                                        <span>
+                                            <span th:text="${f.name}">Lesson plan.pdf</span>
+                                            <small th:if="${selectedFolder == null}" th:text="${f.folder}">General</small>
+                                        </span>
+                                    </span>
+                                </th>
+                                <td class="num" th:text="${f.size}">1.2 MB</td>
+                                <td class="num" th:text="${f.uploaded}">Nov 20, 2026</td>
+                                <td class="right">
+                                    <a class="lnk" th:href="@{/locker/files/{id}/download(id=${f.id})}"
+                                       th:attr="aria-label='Download ' + ${f.name}">Download</a>
+                                    <form class="lnk-form" th:action="@{/locker/files/{id}/delete(id=${f.id})}" method="post"
+                                          onsubmit="return confirm('Delete this file? This cannot be undone.')">
+                                        <input type="hidden" name="folder" th:value="${selectedFolder}">
+                                        <button type="submit" class="lnk lnk--danger"
+                                                th:attr="aria-label='Delete ' + ${f.name}">Delete</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+
+<div class="backdrop" id="backdrop" hidden></div>
+
+</body>
+</html>

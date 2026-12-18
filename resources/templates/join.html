@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Join a section')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: topbar}"></header>
+
+<div class="shell">
+    <aside th:replace="~{fragments/layout :: sidebar(${active})}"></aside>
+
+    <main class="content" id="main">
+        <div class="page page--narrow">
+            <div class="page-head">
+                <div>
+                    <h1 class="page-head__title" id="join-title">Join a section</h1>
+                </div>
+            </div>
+            <p class="notice notice--error" th:if="${error}" role="alert" th:text="${error}">Error.</p>
+            <section class="card formcard" th:if="${sectionName}">
+                <p>Send a request to join <strong th:text="${sectionName}">Grade 10 - Rizal</strong>?</p>
+                <p class="field-hint">Your adviser has to approve it before you appear on the class list.</p>
+                <form method="post" th:action="@{/join/{code}(code=${code})}">
+                    <button class="btn btn--lg" type="submit">Send request</button>
+                </form>
+            </section>
+            <p><a class="btn btn--ghost" th:href="@{/me}">Back</a></p>
+        </div>
+    </main>
+</div>
+
+<div class="backdrop" id="backdrop" hidden></div>
+
+</body>
+</html>

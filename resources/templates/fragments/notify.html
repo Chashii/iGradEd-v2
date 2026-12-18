@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<body>
+
+<!-- The same list is used on this page and in the dropdown -->
+<ul class="notify__list" th:fragment="list">
+    <li class="notify__empty" th:if="${#lists.isEmpty(items)}">You're all caught up.</li>
+    <li class="notify__item" th:each="n : ${items}" th:classappend="${n.unread} ? 'is-unread'">
+        <a th:href="@{${n.link}}">
+            <span class="notify__dot" aria-hidden="true"></span>
+            <span class="notify__text">
+                <span class="notify__kind" th:style="'--k: var(--k-' + ${n.css} + ')'" th:text="${n.kind}">Deadline</span>
+                <span class="notify__title">
+                    <span class="sr-only" th:if="${n.unread}">New: </span><span th:text="${n.title}">Submit grades</span>
+                </span>
+                <span class="notify__detail" th:text="${n.detail}">Due tomorrow</span>
+            </span>
+        </a>
+    </li>
+</ul>
+
+<!-- The dropdown: a heading, the list, and the moment it was made (so "mark as read" is exact) -->
+<div class="notify__body" th:fragment="panel" th:attr="data-asof=${asOf}">
+    <div class="notify__head">
+        <h2>Notifications</h2>
+        <a th:href="@{/notifications}">See all</a>
+    </div>
+    <ul th:replace="~{fragments/notify :: list}"></ul>
+</div>
+
+</body>
+</html>

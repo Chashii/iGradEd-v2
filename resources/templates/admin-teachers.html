@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Approvals')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: topbar}"></header>
+
+<div class="shell">
+    <aside th:replace="~{fragments/layout :: sidebar(${active})}"></aside>
+
+    <main class="content" id="main">
+        <div class="page">
+            <div class="page-head">
+                <div>
+                    <div class="live-title">
+                        <h1 class="page-head__title">Teachers waiting for approval</h1>
+                        <span class="status status--late" th:if="${!#lists.isEmpty(teachers)}" th:text="${#lists.size(teachers)} + ' waiting'">2 waiting</span>
+                    </div>
+                    <p class="page-head__sub">New teachers cannot log in until you approve them. Declining removes the request. Teachers can see class lists and change attendance, so only approve people you know.</p>
+                </div>
+            </div>
+
+            <p class="notice" th:if="${message}" role="status" th:text="${message}">Saved.</p>
+            <p class="notice notice--error" th:if="${error}" role="alert" th:text="${error}">Error.</p>
+            <p class="empty empty--plain" th:if="${#lists.isEmpty(teachers)}">Nobody is waiting.</p>
+
+            <div class="table-scroll" th:unless="${#lists.isEmpty(teachers)}">
+                <table class="table table--tasks table--appr">
+                    <thead>
+                        <tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Signed up</th><th scope="col" class="right"><span class="sr-only">Actions</span></th></tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="t : ${teachers}">
+                            <th scope="row" class="who__name" th:text="${t.fullName}">Ana Reyes</th>
+                            <td th:text="${t.email}">ana@school.edu</td>
+                            <td class="num" th:text="${t.createdOn}">2026-11-26</td>
+                            <td class="right">
+                                <form class="lnk-form" method="post" th:action="@{/admin/teachers/{id}/approve(id=${t.id})}">
+                                    <button type="submit" class="btn btn--sm" th:attr="aria-label='Approve ' + ${t.fullName}">Approve</button>
+                                </form>
+                                <form class="lnk-form" method="post" th:action="@{/admin/teachers/{id}/reject(id=${t.id})}"
+                                      onsubmit="return confirm('Remove this sign-up?')">
+                                    <button type="submit" class="btn btn--ghost btn--sm" th:attr="aria-label='Decline ' + ${t.fullName}">Decline</button>
+                                </form>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="roster__note">After you approve a teacher, the Super Admin puts them in a department.</p>
+        </div>
+    </main>
+</div>
+
+<div class="backdrop" id="backdrop" hidden></div>
+
+</body>
+</html>

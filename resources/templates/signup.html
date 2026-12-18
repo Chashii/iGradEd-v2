@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Sign up')}"></head>
+<body>
+
+<main class="auth auth--split">
+    <aside class="auth__hero" aria-label="About iGradEd">
+        <a class="logo auth__brand" th:href="@{/login}" aria-label="iGradEd">
+            <span class="logo__mark" aria-hidden="true">iG</span>
+            <span class="logo__text">iGrad<strong>Ed</strong></span>
+        </a>
+        <div class="auth__pitch">
+            <p class="auth__big">Take attendance with a scan.</p>
+            <p class="auth__small">Students join their section with a QR code from their adviser. Teachers keep class lists, attendance and files in one place.</p>
+        </div>
+        <p class="auth__foot">Teacher accounts are approved by an admin before the first log in.</p>
+    </aside>
+
+    <section class="auth__panel auth__card" aria-labelledby="auth-title">
+        <div>
+            <h1 class="auth__title" id="auth-title">Create your account</h1>
+            <p class="auth__sub">Choose who you are first. The form changes to fit.</p>
+        </div>
+
+        <form class="form" th:action="@{/signup}" th:object="${form}" method="post" novalidate>
+            <fieldset class="choice">
+                <legend class="sr-only">I am a</legend>
+                <label><input type="radio" name="accountType" value="STUDENT" th:checked="*{accountType == 'STUDENT'}"> Student</label>
+                <label><input type="radio" name="accountType" value="TEACHER" th:checked="*{accountType == 'TEACHER'}"> Teacher</label>
+                <p class="field-error" th:if="${#fields.hasErrors('accountType')}" th:errors="*{accountType}">Error</p>
+            </fieldset>
+
+            <div id="signup-student" class="form" th:hidden="*{accountType != 'STUDENT'}">
+                <div class="row2">
+                <div class="field">
+                    <label for="firstName">First name</label>
+                    <input id="firstName" type="text" th:field="*{firstName}" autocomplete="given-name" maxlength="60">
+                    <p class="field-error" th:if="${#fields.hasErrors('firstName')}" th:errors="*{firstName}">Error</p>
+                </div>
+                <div class="field">
+                    <label for="lastName">Last name</label>
+                    <input id="lastName" type="text" th:field="*{lastName}" autocomplete="family-name" maxlength="60">
+                    <p class="field-error" th:if="${#fields.hasErrors('lastName')}" th:errors="*{lastName}">Error</p>
+                </div>
+                </div>
+                <div class="row2">
+                <div class="field">
+                    <label for="middleName">Middle name (optional)</label>
+                    <input id="middleName" type="text" th:field="*{middleName}" autocomplete="additional-name" maxlength="60">
+                </div>
+                <div class="field">
+                    <label for="sex">Gender</label>
+                    <select id="sex" name="sex">
+                        <option value="">Choose</option>
+                        <option value="MALE" th:selected="*{sex == 'MALE'}">Male</option>
+                        <option value="FEMALE" th:selected="*{sex == 'FEMALE'}">Female</option>
+                    </select>
+                    <p class="field-error" th:if="${#fields.hasErrors('sex')}" th:errors="*{sex}">Error</p>
+                </div>
+                </div>
+                <div class="field">
+                    <label for="schoolId">School ID (optional)</label>
+                    <input id="schoolId" type="text" th:field="*{schoolId}" maxlength="20" autocomplete="off">
+                    <p class="field-error" th:if="${#fields.hasErrors('schoolId')}" th:errors="*{schoolId}">Error</p>
+                </div>
+            </div>
+
+            <div id="signup-teacher" class="form" th:hidden="*{accountType != 'TEACHER'}">
+                <div class="field">
+                    <label for="fullName">Full name</label>
+                    <input id="fullName" type="text" th:field="*{fullName}" autocomplete="name" maxlength="80">
+                    <p class="field-error" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}">Error</p>
+                </div>
+            </div>
+            <div class="field">
+                <label for="email">Email</label>
+                <input id="email" type="email" th:field="*{email}" autocomplete="email" maxlength="120" required>
+                <p class="field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}">Error</p>
+            </div>
+            <div class="row2">
+            <div class="field">
+                <label for="password">Password</label>
+                <input id="password" type="password" th:field="*{password}" autocomplete="new-password" minlength="8" maxlength="72" required>
+                <p class="field-hint">At least 8 characters.</p>
+                <p class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}">Error</p>
+            </div>
+            <div class="field">
+                <label for="confirmPassword">Confirm password</label>
+                <input id="confirmPassword" type="password" th:field="*{confirmPassword}" autocomplete="new-password" required>
+                <p class="field-error" th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}">Error</p>
+            </div>
+            </div>
+            <button class="btn btn--lg" type="submit">Sign up</button>
+        </form>
+
+        <p class="auth__alt">Already have an account? <a th:href="@{/login}">Log in</a></p>
+    </section>
+</main>
+
+</body>
+</html>

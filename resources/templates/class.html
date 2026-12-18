@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Class')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: topbar}"></header>
+
+<div class="shell">
+    <aside th:replace="~{fragments/layout :: sidebar(${active})}"></aside>
+
+    <main class="content" id="main">
+        <div class="page">
+            <div class="page-head">
+                <div>
+                    <p class="page-head__crumb"><a th:href="@{/attendance}">Attendance</a> / <span th:text="${page.cls.name}">Grade 10 - Rizal</span></p>
+                    <h1 class="page-head__title" id="cls-title" th:text="${page.cls.subject}">Mathematics 10</h1>
+                    <p class="page-head__sub" th:text="${page.cls.name}">Grade 10 - Rizal</p>
+                </div>
+                <div class="page-head__actions" th:if="${page.section != null}">
+                    <a class="btn btn--ghost" th:href="@{/masterlist/{sid}/attendance(sid=${page.section.id},class=${page.cls.id})}">Report and pie graph</a>
+                    <a class="btn btn--ghost" th:href="@{/masterlist/{sid}(sid=${page.section.id})}">Master list</a>
+                </div>
+            </div>
+            <p class="notice" th:if="${message}" role="status" th:text="${message}">Saved.</p>
+            <p class="notice notice--error" th:if="${error}" role="alert" th:text="${error}">Error.</p>
+
+            <section class="card formcard" aria-labelledby="open-h">
+                <h2 id="open-h">Take attendance</h2>
+                <div th:if="${page.openSessionId != null}" class="formcard__row">
+                    <p>Attendance is open for this class.</p>
+                    <a class="btn" th:href="@{/attendance/sessions/{id}(id=${page.openSessionId})}">Go to the live attendance</a>
+                </div>
+                <form class="formcard__row" method="post" th:action="@{/classes/{id}/open(id=${page.cls.id})}" th:if="${page.openSessionId == null}">
+                    <div class="field">
+                        <label for="lateAfter">Count as late after (minutes)</label>
+                        <input id="lateAfter" name="lateAfter" type="number" min="0" max="180" value="10" required>
+                        <p class="field-hint">Students who scan later than this are marked Late.</p>
+                    </div>
+                    <button class="btn btn--lg" type="submit">Open attendance</button>
+                </form>
+            </section>
+
+            <section class="lk-block" aria-labelledby="past-title">
+                <h2 id="past-title">Recent meetings</h2>
+                <p class="empty empty--plain" th:if="${#lists.isEmpty(page.sessions)}">No attendance taken yet.</p>
+                <div class="table-scroll" th:unless="${#lists.isEmpty(page.sessions)}">
+                    <table class="table table--tasks table--meetings">
+                        <thead>
+                            <tr>
+                                <th scope="col">Date</th><th scope="col">Opened</th><th scope="col">State</th>
+                                <th scope="col" class="center">Present</th><th scope="col" class="center">Late</th>
+                                <th scope="col" class="center">Absent</th><th scope="col" class="center">Excused</th>
+                                <th scope="col" class="right"><span class="sr-only">Open</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="s : ${page.sessions}">
+                                <th scope="row" class="who__name" th:text="${s.date}">Mon, Nov 23</th>
+                                <td class="num" th:text="${s.time}">8:00 AM</td>
+                                <td><span class="status" th:classappend="${s.open} ? 'status--present' : 'status--plain'" th:text="${s.open} ? 'Open' : 'Closed'">Closed</span></td>
+                                <td class="center"><span class="cnt cnt--present" th:text="${s.counts.present}">0</span></td>
+                                <td class="center"><span class="cnt cnt--late" th:text="${s.counts.late}">0</span></td>
+                                <td class="center"><span class="cnt cnt--absent" th:text="${s.counts.absent}">0</span></td>
+                                <td class="center"><span class="cnt cnt--excused" th:text="${s.counts.excused}">0</span></td>
+                                <td class="right"><a class="btn btn--ghost btn--sm" th:href="@{/attendance/sessions/{id}(id=${s.id})}">View</a></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="card formcard formcard--danger" aria-labelledby="del-title">
+                <h2 id="del-title">Remove this class</h2>
+                <form class="formcard__row" method="post" th:action="@{/attendance/classes/{id}/delete(id=${page.cls.id})}"
+                      onsubmit="return confirm('Delete this class and ALL its attendance records? This cannot be undone.')">
+                    <p class="field-hint">Deleting a class also deletes every attendance record taken for it.</p>
+                    <button type="submit" class="btn btn--stop">Delete class</button>
+                </form>
+            </section>
+        </div>
+    </main>
+</div>
+
+<div class="backdrop" id="backdrop" hidden></div>
+
+</body>
+</html>

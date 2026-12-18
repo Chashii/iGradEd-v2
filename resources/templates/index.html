@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Home')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: topbar}"></header>
+
+<div class="shell">
+    <aside th:replace="~{fragments/layout :: sidebar(${active})}"></aside>
+
+    <main class="content" id="main">
+        <div class="home">
+
+            <!-- Left: greeting, announcements, classes -->
+            <div class="home__main">
+                <div class="greet" th:with="fn=${#strings.trim(#authentication.principal.fullName)}">
+                    <h1 class="greet__title"
+                        th:text="${#strings.isEmpty(fn) ? greeting : greeting + ', ' + #strings.arraySplit(fn, ' ')[0]}">Good morning</h1>
+                    <p class="greet__date" th:text="${todayText}">Friday, December 11, 2026</p>
+                </div>
+
+                <section class="card news" id="news" aria-label="News and announcements">
+                    <div class="banner" id="banner" aria-roledescription="carousel" aria-label="Announcements">
+                        <div class="banner__viewport">
+                            <div class="banner__track" id="banner-track">
+                                <article class="slide slide--news" th:if="${#lists.isEmpty(announcements)}"
+                                         role="group" aria-roledescription="slide">
+                                    <div class="slide__main">
+                                        <div class="slide__meta"><span class="chip">News</span></div>
+                                        <div>
+                                            <h2 class="slide__title">No announcements right now</h2>
+                                            <p class="slide__body">New announcements from your department head will show up here.</p>
+                                        </div>
+                                    </div>
+                                </article>
+                                <article class="slide" th:each="a, st : ${announcements}"
+                                         th:classappend="'slide--' + ${a.type}"
+                                         role="group" aria-roledescription="slide"
+                                         th:attr="aria-label=${st.count + ' of ' + st.size}">
+                                    <div class="slide__main">
+                                        <div class="slide__meta">
+                                            <span class="chip" th:text="${a.label}">Meeting</span>
+                                            <span class="slide__by" th:text="${a.byline}">Posted by Mr. Cruz · Math department</span>
+                                        </div>
+                                        <div>
+                                            <h2 class="slide__title" th:text="${a.title}">Title</h2>
+                                            <p class="slide__body" th:text="${a.body}">Body</p>
+                                        </div>
+                                    </div>
+                                    <div class="slide__datecol" aria-hidden="true">
+                                        <div class="datecard">
+                                            <div class="datecard__month" th:text="${a.month}">DECEMBER</div>
+                                            <div class="datecard__day" th:text="${a.day}">16</div>
+                                            <div class="datecard__weekday" th:text="${a.weekday}">Wednesday</div>
+                                        </div>
+                                    </div>
+                                </article>
+                            </div>
+                        </div>
+
+                        <div class="banner__controls" th:if="${#lists.size(announcements) > 1}">
+                            <button type="button" class="banner__btn" id="banner-prev" aria-label="Previous announcement">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+                            </button>
+                            <span class="banner__count" id="banner-count" aria-live="off"
+                                  th:attr="data-total=${#lists.size(announcements)}">1 of 1</span>
+                            <button type="button" class="banner__btn" id="banner-next" aria-label="Next announcement">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+                            </button>
+                            <button type="button" class="banner__btn" id="banner-pause"
+                                    aria-label="Pause slideshow" aria-pressed="false">
+                                <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+                                <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Teachers and staff only -->
+                <section class="classes" aria-labelledby="cls-h" th:unless="${#lists.isEmpty(myClasses)}">
+                    <div class="classes__head">
+                        <h2 id="cls-h">Your classes</h2>
+                        <a th:href="@{/masterlist}">Open Master List</a>
+                    </div>
+                    <div class="card classes__card">
+                        <div class="cls" th:each="c : ${myClasses}">
+                            <div class="cls__who">
+                                <p class="cls__subject" th:text="${c.subject}">Mathematics 10</p>
+                                <p class="cls__meta" th:text="${c.sectionName + ' · ' + c.students + (c.students == 1 ? ' student' : ' students')}">Grade 10 – Rizal · 32 students</p>
+                            </div>
+                            <p class="cls__last" th:text="${c.lastSession}">Last session Dec 10: 29 of 31 present</p>
+                            <a class="btn" th:if="${c.openSessionId != null}"
+                               th:href="@{/attendance/sessions/{id}(id=${c.openSessionId})}">Continue attendance</a>
+                            <form method="post" th:action="@{/classes/{id}/open(id=${c.id})}" th:if="${c.openSessionId == null}">
+                                <button type="submit" class="btn">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v.01M14 21h.01M17 21h4v-4"/></svg>
+                                    Start attendance
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Right: calendar and to-do -->
+            <div class="home__side">
+
+                <section class="calendar card" aria-labelledby="cal-title">
+                    <div class="calendar__head">
+                        <h2 class="calendar__title" id="cal-title" th:text="${calendar.title}">December 2026</h2>
+                        <div class="calendar__nav">
+                            <a class="pill pill--sm" th:unless="${calendar.current}" th:href="@{/}">Today</a>
+                            <a class="icon-btn icon-btn--sm"
+                               th:href="@{/(year=${calendar.previous.year}, month=${calendar.previous.monthValue})}"
+                               aria-label="Previous month">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+                            </a>
+                            <a class="icon-btn icon-btn--sm"
+                               th:href="@{/(year=${calendar.next.year}, month=${calendar.next.monthValue})}"
+                               aria-label="Next month">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="calendar__grid" role="grid" th:attr="aria-label=${calendar.title}">
+                        <div class="calendar__weekdays" role="row">
+                            <div class="weekday" role="columnheader" th:each="w : ${weekdays}"
+                                 th:text="${#strings.substring(w, 0, 3)}" th:attr="aria-label=${w}">Sun</div>
+                        </div>
+
+                        <div class="calendar__week" role="row" th:each="week : ${calendar.weeks}">
+                            <div class="day" role="gridcell" th:each="d : ${week}"
+                                 th:classappend="${(d.inMonth ? '' : 'is-outside ') + (d.weekend ? 'is-weekend ' : '') + (d.today ? 'is-today ' : '') + (eventDays.contains(d.date) ? 'has-event' : '')}"
+                                 th:attr="aria-label=${d.label + (eventDays.contains(d.date) ? ', event or meeting' : '')}, aria-current=${d.today ? 'date' : null}">
+                                <span class="day__num" th:text="${d.dayOfMonth}">1</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <p class="calendar__legend"><span class="calendar__legend-dot" aria-hidden="true"></span>Event or meeting that day</p>
+                </section>
+
+                <section class="todo card" id="todo" aria-labelledby="todo-title">
+                    <div class="todo__head">
+                        <h2 id="todo-title">To-do</h2>
+                        <p class="todo__summary" id="todo-summary" aria-live="polite" th:text="${todoSummary}"></p>
+                    </div>
+
+                    <ul class="todo__list" id="todo-list">
+                        <li class="todo__item" th:each="t : ${todos}"
+                            th:classappend="${t.done} ? 'is-done'" th:attr="data-id=${t.id}">
+                            <label>
+                                <input type="checkbox" th:checked="${t.done}"
+                                       th:attr="aria-label='Mark done: ' + ${t.title}">
+                                <span class="todo__text">
+                                    <span class="todo__title" th:text="${t.title}">Task</span>
+                                    <span class="todo__chips" th:if="${t.detail != null and !t.detail.isEmpty()}">
+                                        <span class="chip" th:each="part, ps : ${#strings.arraySplit(t.detail, ' · ')}"
+                                              th:classappend="${ps.first and t.overdue} ? 'chip--late' : 'chip--plain'"
+                                              th:text="${#strings.replace(part, 'Assigned by ', 'From ')}">Due soon</span>
+                                    </span>
+                                </span>
+                            </label>
+                            <form th:unless="${t.assigned}" method="post" th:action="@{/todos/{id}/delete(id=${t.id})}">
+                                <button type="submit" class="todo__del"
+                                        th:attr="aria-label='Delete task: ' + ${t.title}">&times;</button>
+                            </form>
+                        </li>
+                    </ul>
+
+                    <form class="todo__form" id="todo-form" method="post" th:action="@{/todos}">
+                        <input type="text" id="todo-input" name="title" maxlength="120" placeholder="New task"
+                               aria-label="New task" autocomplete="off" required>
+                        <button type="submit" class="btn">Add</button>
+                        <input class="todo__date" type="date" name="due" aria-label="Due date (optional)">
+                    </form>
+                    <p class="notice notice--error" th:if="${todoError}" role="alert" th:text="${todoError}">Error.</p>
+                </section>
+
+            </div>
+        </div>
+    </main>
+</div>
+
+<div class="backdrop" id="backdrop" hidden></div>
+
+</body>
+</html>

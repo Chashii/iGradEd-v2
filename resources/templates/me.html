@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('My attendance')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: topbar}"></header>
+
+<div class="shell">
+    <aside th:replace="~{fragments/layout :: sidebar(${active})}"></aside>
+
+    <main class="content" id="main">
+        <div class="mepage">
+            <div>
+                <h1 th:text="'Hi, ' + ${my.me.firstName}">Hi, Juan</h1>
+                <p class="mepage__sub" th:if="${my.sectionName != null}"
+                   th:text="${my.sectionName} + (${my.schoolYear != null} ? ' · School year ' + ${my.schoolYear} : '')">Grade 10 - Rizal</p>
+            </div>
+            <p class="notice" th:if="${message}" role="status" th:text="${message}">Saved.</p>
+            <p class="notice notice--error" th:if="${error}" role="alert" th:text="${error}">Error.</p>
+            <p class="notice" th:each="w : ${my.waiting}" role="status" th:text="'Waiting for the adviser of ' + ${w} + ' to approve you.'">Waiting</p>
+
+            <section class="card mejoin" th:if="${my.sectionName == null}">
+                <h2>Join your section</h2>
+                <p>You are not in a section yet. Scan your adviser's QR with your phone, or type the code here.</p>
+                <form class="upload" method="post" th:action="@{/me/join}">
+                    <div class="field">
+                        <label for="code">Join code</label>
+                        <input id="code" name="code" type="text" maxlength="16" autocomplete="off" required placeholder="e.g. ABCD2345">
+                    </div>
+                    <button class="btn" type="submit">Continue</button>
+                </form>
+            </section>
+
+            <th:block th:if="${my.sectionName != null}">
+                <section class="card medonut" aria-labelledby="me-h">
+                    <div class="donut donut--sm">
+                        <div class="donut__ring" th:style="${my.pie.style}" role="img" aria-label="Pie graph of my attendance"></div>
+                        <div class="donut__hole"><div><p class="donut__num" th:text="${my.totals.rateText()}">93%</p><p class="donut__cap">present</p></div></div>
+                    </div>
+                    <div>
+                        <h2 id="me-h">Your attendance</h2>
+                        <p class="mepage__sub" th:if="${#lists.isEmpty(my.byClass)}">Nothing recorded yet. When a teacher shows the attendance QR, scan it with your phone.</p>
+                        <p class="mepage__sub" th:unless="${#lists.isEmpty(my.byClass)}">Across all your classes this school year. Late counts as present.</p>
+                    </div>
+                </section>
+
+                <div class="metiles">
+                    <div class="tile tile--present"><p>Present</p><p class="tile__n" th:text="${my.totals.present}">40</p></div>
+                    <div class="tile tile--late"><p>Late</p><p class="tile__n" th:text="${my.totals.late}">2</p></div>
+                    <div class="tile tile--absent"><p>Absent</p><p class="tile__n" th:text="${my.totals.absent}">0</p></div>
+                    <div class="tile tile--excused"><p>Excused</p><p class="tile__n" th:text="${my.totals.excused}">1</p></div>
+                </div>
+
+                <section class="card merecent" aria-labelledby="rec-h" th:unless="${#lists.isEmpty(my.recent)}">
+                    <h2 id="rec-h">Recent</h2>
+                    <div class="rec" th:each="r : ${my.recent}">
+                        <div><p class="rec__t" th:text="${r.subject}">Mathematics 10</p><p class="rec__d" th:text="${r.when}">Fri, Dec 11 · 8:04 AM</p></div>
+                        <span class="status" th:classappend="'status--' + ${r.css}" th:text="${r.label}">Present</span>
+                    </div>
+                </section>
+
+                <section class="card merecent" aria-labelledby="bys-h" th:unless="${#lists.isEmpty(my.byClass)}">
+                    <h2 id="bys-h">By subject</h2>
+                    <div class="table-scroll">
+                        <table class="table">
+                            <thead>
+                                <tr><th scope="col">Subject</th><th scope="col" class="num">Present</th><th scope="col" class="num">Late</th>
+                                    <th scope="col" class="num">Absent</th><th scope="col" class="num">Excused</th><th scope="col" class="num">Rate</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="c : ${my.byClass}">
+                                    <td class="who__name" th:text="${c.subject}">Math</td>
+                                    <td class="num" th:text="${c.counts.present}">0</td>
+                                    <td class="num" th:text="${c.counts.late}">0</td>
+                                    <td class="num" th:text="${c.counts.absent}">0</td>
+                                    <td class="num" th:text="${c.counts.excused}">0</td>
+                                    <td class="num" th:text="${c.counts.rateText()}">100%</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </th:block>
+        </div>
+    </main>
+</div>
+
+<div class="backdrop" id="backdrop" hidden></div>
+
+</body>
+</html>
